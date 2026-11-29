@@ -1,0 +1,13 @@
+# Secrets: never commit API keys or local env files
+.env
+.env.*
+google_key.md
+*.key
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local test output
+tests/out/
+tryon_studio/tests/out/

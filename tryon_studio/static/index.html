@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try-On Studio</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Try-On Studio</div>
+    <div id="aiStatus" class="pill pill-muted">Checking AI...</div>
+  </header>
+
+  <main class="app">
+    <section class="stage" aria-label="3D character preview">
+      <canvas id="scene"></canvas>
+      <div class="bodies" role="group" aria-label="Choose body">
+        <button class="body-btn active" data-body="realistic-male">Male</button>
+        <button class="body-btn" data-body="realistic-female">Female</button>
+        <button class="body-btn" data-body="stylised">Stylised</button>
+      </div>
+      <div class="poses" id="poses" role="group" aria-label="Pose"></div>
+      <div class="hint">Drag to rotate · scroll to zoom</div>
+    </section>
+
+    <aside class="panel">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" role="tab" aria-selected="true" data-tab="photo">Photo</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="look">Look</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="wardrobe">Wardrobe</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="ai">AI looks</button>
+      </nav>
+
+      <!-- 1. Photo -> character -->
+      <section class="tabpanel active" id="tab-photo" role="tabpanel">
+        <h2>Make your character</h2>
+        <p class="muted">Stand facing the camera in good light, full body in the frame, arms slightly away from your body. Remove masks and glasses so your face shows. The scan sets your height, build and proportions, puts your face on the character, and sets skin, hair and outfit colours. Photos are not stored by this app.</p>
+        <div class="row-btns">
+          <button id="scanCam" class="primary">Scan with webcam</button>
+        </div>
+        <div id="camBox" class="cam-box" hidden>
+          <video id="camPreview" autoplay playsinline muted></video>
+          <div class="row-btns">
+            <button id="captureCam" class="primary">Capture full body</button>
+            <button id="stopCam" class="secondary">Cancel</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:14px">Or choose a photo from your device:</p>
+        <label class="field">
+          <span>Choose a photo</span>
+          <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <img id="photoPreview" class="preview" alt="Your photo" hidden>
+        <button id="makeAvatar" class="primary" disabled>Create my character</button>
+        <button id="demoAvatar" class="secondary">Use demo character</button>
+        <button id="downloadGlb" class="secondary">Download character (.glb)</button>
+        <div id="photoMsg" class="msg" role="status" aria-live="polite"></div>
+        <div id="summary" class="summary" hidden></div>
+      </section>
+
+      <!-- 2. Customise (Bitmoji-style controls) -->
+      <section class="tabpanel" id="tab-look" role="tabpanel">
+        <h2>Body</h2>
+        <p class="muted" id="bodyNote">Choose Male, Female or Stylised at the top of the preview. Realistic bodies keep their own skin and hair. Male outfits can be recoloured in Wardrobe.</p>
+
+        <h2>Customise</h2>
+        <label class="row"><span>Skin</span><input type="color" id="skin" value="#e0ac84"></label>
+        <label class="row"><span>Hair colour</span><input type="color" id="hair" value="#3b2a1e"></label>
+        <label class="field">
+          <span>Hair style</span>
+          <select id="hairStyle">
+            <option value="bald">Bald</option>
+            <option value="short">Short</option>
+            <option value="medium">Medium</option>
+            <option value="long">Long</option>
+            <option value="bun">Bun</option>
+            <option value="curly">Curly</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Build</span>
+          <select id="build">
+            <option value="slim">Slim</option>
+            <option value="average" selected>Average</option>
+            <option value="athletic">Athletic</option>
+            <option value="heavy">Broad</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Height</span>
+          <select id="height">
+            <option value="short">Short</option>
+            <option value="average" selected>Average</option>
+            <option value="tall">Tall</option>
+          </select>
+        </label>
+        <label class="row"><span>Glasses</span><input type="checkbox" id="glasses"></label>
+      </section>
+
+      <!-- 3. Wardrobe: try clothes on the 3D character -->
+      <section class="tabpanel" id="tab-wardrobe" role="tabpanel">
+        <p class="msg" id="wardrobeNote" hidden>Full clothing changes work on the Stylised body. The Male body changes its outfit colour. The Female body keeps her own outfit.</p>
+        <h2>Tops</h2>
+        <div class="grid" id="topGrid"></div>
+        <label class="field">
+          <span>Print your own design on the top (PNG works best)</span>
+          <input type="file" id="printTop" accept="image/png,image/jpeg,image/webp">
+        </label>
+        <button class="small" id="clearTopPrint">Remove print</button>
+
+        <h2>Bottoms</h2>
+        <div class="grid" id="bottomGrid"></div>
+        <label class="field">
+          <span>Print your own design on the bottom</span>
+          <input type="file" id="printBottom" accept="image/png,image/jpeg,image/webp">
+        </label>
+        <button class="small" id="clearBottomPrint">Remove print</button>
+      </section>
+
+      <!-- 4. Generative AI: cartoon portrait + photo try-on -->
+      <section class="tabpanel" id="tab-ai" role="tabpanel">
+        <div id="aiMsg" class="msg" role="status" aria-live="polite"></div>
+        <h2>Cartoon portrait</h2>
+        <p class="muted">Generates a Bitmoji-style picture of your character, using the look you set.</p>
+        <label class="row"><span>Use my photo as reference</span><input type="checkbox" id="usePhotoRef" checked></label>
+        <button id="makePortrait" class="primary">Generate portrait</button>
+        <img id="portraitOut" class="result" alt="Generated cartoon portrait" hidden>
+
+        <h2>Try a real garment on your photo</h2>
+        <p class="muted">Upload a photo of any clothing item. AI puts it on the person in your photo. Needs a photo from step 1.</p>
+        <label class="field">
+          <span>Garment photo (flat on a plain background works best)</span>
+          <input type="file" id="garmentFile" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <img id="garmentPreview" class="preview" alt="Garment" hidden>
+        <label class="field">
+          <span>Garment type</span>
+          <select id="garmentType">
+            <option value="top">Top (shirt, jacket, hoodie)</option>
+            <option value="bottom">Bottom (trousers, jeans, shorts)</option>
+            <option value="outfit">Full outfit</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Optional note</span>
+          <input type="text" id="tryNote" maxlength="200" placeholder="e.g. tuck it in, make it oversized">
+        </label>
+        <button id="runTryon" class="primary">Try it on</button>
+        <img id="tryonOut" class="result" alt="AI try-on result" hidden>
+      </section>
+
+      <div id="busy" class="busy" hidden>Working...</div>
+    </aside>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

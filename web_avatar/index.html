@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Webcam Avatar</title>
+  <style>
+    :root { --bg: #1c202c; --panel: rgba(38, 44, 59, 0.92); --fg: #eef0f5; --muted: #9aa3b8; --accent: #5b8def; }
+    @media (prefers-color-scheme: light) { :root { --bg: #dfe4ee; --panel: rgba(255,255,255,0.94); --fg: #1c202c; --muted: #5a6275; } }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; overflow: hidden; }
+    canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    video#cam {
+      position: fixed; right: 16px; bottom: 16px; width: 240px; border-radius: 12px;
+      transform: scaleX(-1); border: 1px solid rgba(255,255,255,0.2); display: none; z-index: 2;
+    }
+    #panel {
+      position: fixed; left: 16px; top: 16px; width: 270px; max-height: calc(100vh - 32px); overflow: auto;
+      background: var(--panel); padding: 14px; border-radius: 12px; font-size: 14px; z-index: 3;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    }
+    #panel h1 { font-size: 16px; margin: 0 0 8px; }
+    #panel h2 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+    input[type=color] { width: 48px; height: 28px; border: none; background: none; padding: 0; }
+    input[type=file] { width: 100%; font-size: 12px; }
+    button {
+      width: 100%; padding: 9px; border: none; border-radius: 8px; background: var(--accent); color: #fff;
+      font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    button.small { width: auto; padding: 3px 8px; font-size: 12px; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    #status { color: var(--muted); margin: 8px 0; min-height: 2.6em; }
+    #shape { font-weight: 600; }
+    @media (max-width: 600px) {
+      #panel { width: auto; left: 8px; right: 8px; top: 8px; max-height: 45vh; }
+      video#cam { width: 120px; right: 8px; bottom: 8px; }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <video id="cam" autoplay playsinline muted></video>
+
+  <div id="panel">
+    <h1>3D Webcam Avatar</h1>
+    <button id="start">Start camera</button>
+    <div id="status">Press start. Your browser will ask for camera permission.</div>
+    <div id="shape">Face shape: -</div>
+
+    <h2>Look</h2>
+    <div class="row"><span>Skin</span><input type="color" id="skin" value="#ffd6aa"></div>
+    <div class="row"><span>Hair</span><input type="color" id="hair" value="#5a3b22"></div>
+    <div class="row"><span>Show camera</span><input type="checkbox" id="showCam"></div>
+
+    <h2>Top</h2>
+    <div class="row"><span>Colour</span><input type="color" id="shirtColor" value="#3c6eb4"></div>
+    <input type="file" id="shirtFile" accept="image/png,image/jpeg">
+    <div class="row"><span>Transparent PNG works best</span><button class="small" data-clear="top">Remove</button></div>
+
+    <h2>Bottom</h2>
+    <div class="row"><span>Colour</span><input type="color" id="pantsColor" value="#3a3f4c"></div>
+    <input type="file" id="pantsFile" accept="image/png,image/jpeg">
+    <div class="row"><span>Transparent PNG works best</span><button class="small" data-clear="bottom">Remove</button></div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
